@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Spring WebSocket Scope Demo</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        #messages {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f1f1;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>WebSocket Scope Demo</h2>
+
+<input id="username" placeholder="Enter username">
+
+<button onclick="connect()">Connect</button>
+
+<br><br>
+
+<input id="message" placeholder="Enter message">
+
+<button onclick="sendMessage()">Send</button>
+
+<button onclick="disconnect()">Disconnect</button>
+
+<div id="messages">
+    <h3>Messages</h3>
+</div>
+
+<script>
+
+    // input
+    // Connect: Virendra
+    //
+    // Message: Hello
+    // Message count: 1
+    //
+    // Message: How are you?
+    // Message count: 2
+
+    let stompClient = null;
+
+    function log(message) {
+
+        const div = document.createElement("p");
+
+        div.textContent = message;
+
+        document.getElementById("messages")
+            .appendChild(div);
+    }
+
+    function connect() {
+
+        const websocketUrl = window.location.protocol === "file:"
+            ? "ws://localhost/ws"
+            : `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`;
+
+        const socket = new WebSocket(websocketUrl);
+
+        stompClient = new StompJs.Client({
+
+            webSocketFactory: () => socket,
+
+            onConnect: () => {
+
+                log("Connected successfully");
+
+                stompClient.subscribe(
+                    "/user/queue/replies",
+                    (response) => {
+
+                        const data = JSON.parse(response.body);
+
+                        log(
+                            "User: " + data.userName +
+                            " | Message: " + data.message +
+                            " | Count: " + data.messageCount +
+                            " | Bean ID: " + data.beanInstanceId
+                        );
+                    }
+                );
+            },
+
+            onStompError: (frame) => {
+
+                log("STOMP error: " + frame.headers.message);
+            },
+
+            onWebSocketError: () => {
+
+                log("WebSocket connection error");
+            }
+        });
+
+        stompClient.activate();
+    }
+
+    function sendMessage() {
+
+        if (!stompClient || !stompClient.connected) {
+
+            alert("Please connect first");
+
+            return;
+        }
+
+        const userName =
+            document.getElementById("username").value;
+
+        const message =
+            document.getElementById("message").value;
+
+        stompClient.publish({
+
+            destination: "/app/chat",
+
+            body: JSON.stringify({
+
+                userName: userName,
+
+                message: message
+            })
+        });
+    }
+
+    function disconnect() {
+
+        if (stompClient) {
+
+            stompClient.deactivate();
+
+            log("Disconnected");
+        }
+    }
+
+</script>
+
+</body>
+</html>
