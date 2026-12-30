@@ -7,7 +7,7 @@ import com.example.demo.aop.service.PaymentService;
 import com.example.demo.aop.dto.OrderRequest;
 
 @RestController("aopOrderController")
-@RequestMapping("/api/orders")
+@RequestMapping("/api/aop/orders")
 public class OrderController {
 
     private final OrderService orderService;
